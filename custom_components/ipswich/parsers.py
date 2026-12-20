@@ -1186,7 +1186,12 @@ def parse_school_holidays_ics(ics_text: str) -> list[HolidayEvent]:
             dtend = None
             continue
         if line == "END:VEVENT":
-            if in_event and summary and dtstart is not None:
+            if (
+                in_event
+                and summary
+                and "school holiday" in summary.lower()
+                and dtstart is not None
+            ):
                 end = (
                     dtend
                     if dtend is not None and dtend > dtstart

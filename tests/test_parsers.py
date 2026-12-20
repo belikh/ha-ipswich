@@ -331,6 +331,16 @@ def test_parse_school_holidays_ics_unfolds_and_preserves_dtend() -> None:
         "DTSTART;VALUE=DATE:20260403\r\n"
         "DTEND;VALUE=DATE:20260419\r\n"
         "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\n"
+        "SUMMARY:Australia Day Public Holiday\r\n"
+        "DTSTART;VALUE=DATE:20260126\r\n"
+        "DTEND;VALUE=DATE:20260127\r\n"
+        "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\n"
+        "SUMMARY:Staff Development Day/Student Free Day\r\n"
+        "DTSTART;VALUE=DATE:20260123\r\n"
+        "DTEND;VALUE=DATE:20260124\r\n"
+        "END:VEVENT\r\n"
         "END:VCALENDAR\r\n"
     )
     events = parse_school_holidays_ics(ics)
