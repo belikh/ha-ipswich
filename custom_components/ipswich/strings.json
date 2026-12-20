@@ -2,47 +2,235 @@
   "config": {
     "step": {
       "user": {
-        "title": "City of Ipswich",
+        "title": "Ipswich City Council",
+        "description": "Select a Home Assistant zone to monitor Ipswich emergency alerts, road closures, power outages, weather, air quality, Seqwater dams, capital projects, libraries, and Queensland holidays.",
         "data": {
-          "mode": "Mode"
+          "zone": "Zone",
+          "radius_km": "Local radius (km)",
+          "bushfire_radius_km": "Bushfire warning radius (km)",
+          "bin_day": "Bin collection day (optional, manual)",
+          "recycle_week": "Recycling fortnight (optional, manual)"
+        },
+        "data_description": {
+          "zone": "Home Assistant zone providing latitude and longitude for proximity lookups.",
+          "radius_km": "Search radius for road incidents, council outages, and capital projects (0.5–50 km).",
+          "bushfire_radius_km": "Search radius for Queensland Fire Department bushfire warnings (5–100 km).",
+          "bin_day": "Optional manual setting because Ipswich City Council does not publish an open waste API.",
+          "recycle_week": "Optional fortnightly cycle anchor (WEEK 1 starts 5 January 2026). Leave blank if not used."
         }
       },
-      "all": {
-        "title": "All layers",
+      "reconfigure": {
+        "title": "Reconfigure Ipswich City Council",
+        "description": "Update your monitored zone, proximity radii, or optional manual bin schedule.",
         "data": {
-          "scan_interval_hours": "Refresh interval (hours)"
-        }
-      },
-      "waste": {
-        "title": "Waste collection days",
-        "data": {
-          "address": "Address",
-          "scan_interval_hours": "Refresh interval (hours)"
-        }
-      },
-      "single": {
-        "title": "Single layer",
-        "data": {
-          "layer_title": "Layer title",
-          "scan_interval_hours": "Refresh interval (hours)"
+          "zone": "Zone",
+          "radius_km": "Local radius (km)",
+          "bushfire_radius_km": "Bushfire warning radius (km)",
+          "bin_day": "Bin collection day (optional, manual)",
+          "recycle_week": "Recycling fortnight (optional, manual)"
+        },
+        "data_description": {
+          "zone": "Home Assistant zone providing coordinates for proximity lookups.",
+          "radius_km": "Search radius for road incidents, council outages, and capital projects.",
+          "bushfire_radius_km": "Search radius for Queensland Fire Department bushfire warnings.",
+          "bin_day": "Optional manual setting because Ipswich City Council does not publish an open waste API.",
+          "recycle_week": "Optional fortnightly cycle anchor (WEEK 1 starts 5 January 2026). Leave blank if not used."
         }
       }
     },
-    "abort": {
-      "already_configured": "This instance is already configured."
-    },
     "error": {
-      "address_required": "Address is required.",
-      "title_required": "Layer title is required."
+      "invalid_zone": "The selected zone does not exist or has no latitude and longitude coordinates.",
+      "bin_day_required": "Choose a bin collection day before setting a recycling fortnight."
+    },
+    "abort": {
+      "already_configured": "This zone is already configured.",
+      "reconfigure_successful": "Ipswich City Council configuration updated."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Ipswich options",
+        "title": "Ipswich City Council options",
+        "description": "Adjust monitored location, proximity radii, optional manual bin schedule, and polling intervals.",
         "data": {
-          "scan_interval_hours": "Refresh interval (hours)"
+          "zone": "Zone",
+          "radius_km": "Local radius (km)",
+          "bushfire_radius_km": "Bushfire warning radius (km)",
+          "bin_day": "Bin collection day (optional, manual)",
+          "recycle_week": "Recycling fortnight (optional, manual)",
+          "emergency_interval_min": "Emergency refresh interval (minutes)",
+          "environment_interval_min": "Weather and air refresh interval (minutes)",
+          "community_interval_hours": "Community refresh interval (hours)"
+        },
+        "data_description": {
+          "zone": "Home Assistant zone used for all proximity calculations.",
+          "radius_km": "Search radius for road incidents, council outages, and capital projects (0.5–50 km).",
+          "bushfire_radius_km": "Search radius for QFD bushfire warnings (5–100 km).",
+          "bin_day": "Optional manual setting because Ipswich City Council does not publish an open waste API.",
+          "recycle_week": "Optional fortnightly cycle anchor (WEEK 1 starts 5 January 2026). Leave blank if not used.",
+          "emergency_interval_min": "Polling interval for roads, bushfires, outages, centres, fire danger, and warnings (5–60 min).",
+          "environment_interval_min": "Polling interval for BoM Amberley observations and DESI air quality (15–180 min). Seqwater dams refresh every 6 hours.",
+          "community_interval_hours": "Polling interval for capital projects, libraries, and Queensland holidays (1–48 h)."
         }
+      }
+    },
+    "error": {
+      "invalid_zone": "The selected zone does not exist or has no latitude and longitude coordinates.",
+      "bin_day_required": "Choose a bin collection day before setting a recycling fortnight."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bushfire_warnings": {
+        "name": "Bushfire warnings"
+      },
+      "road_incidents": {
+        "name": "Road incidents"
+      },
+      "evacuation_centres": {
+        "name": "Evacuation centres"
+      },
+      "council_outages": {
+        "name": "Council outages"
+      },
+      "power_outages": {
+        "name": "Power outages"
+      },
+      "power_outage_customers": {
+        "name": "Power outage customers affected"
+      },
+      "disaster_bulletins": {
+        "name": "Disaster bulletins"
+      },
+      "school_closures": {
+        "name": "School closures"
+      },
+      "ldcc_activation_level": {
+        "name": "LDCC activation level"
+      },
+      "fire_danger_rating": {
+        "name": "Fire danger rating"
+      },
+      "weather_warnings": {
+        "name": "Weather warnings"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "apparent_temperature": {
+        "name": "Apparent temperature"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "wind_speed": {
+        "name": "Wind speed"
+      },
+      "wind_gust": {
+        "name": "Wind gust"
+      },
+      "pressure": {
+        "name": "Pressure"
+      },
+      "rain_since_9am": {
+        "name": "Rain since 9am"
+      },
+      "air_quality_rating": {
+        "name": "Air quality rating"
+      },
+      "pm25": {
+        "name": "PM2.5"
+      },
+      "pm10": {
+        "name": "PM10"
+      },
+      "dam_wivenhoe": {
+        "name": "Wivenhoe Dam"
+      },
+      "dam_somerset": {
+        "name": "Somerset Dam"
+      },
+      "dam_moogerah": {
+        "name": "Moogerah Dam"
+      },
+      "dam_atkinson": {
+        "name": "Atkinson Dam"
+      },
+      "dam_lake_manchester": {
+        "name": "Lake Manchester Dam"
+      },
+      "capital_projects": {
+        "name": "Capital projects"
+      },
+      "nearest_branch_library": {
+        "name": "Nearest branch library"
+      },
+      "nearest_mobile_library": {
+        "name": "Nearest mobile library"
+      },
+      "next_bin_collection": {
+        "name": "Next bin collection"
+      },
+      "next_recycling_collection": {
+        "name": "Next recycling collection"
+      },
+      "next_organics_collection": {
+        "name": "Next organics collection"
+      },
+      "bin_day": {
+        "name": "Bin day"
+      },
+      "this_week_bins": {
+        "name": "This week's bins"
+      }
+    },
+    "binary_sensor": {
+      "bushfire_warning_nearby": {
+        "name": "Bushfire warning nearby"
+      },
+      "road_incidents_nearby": {
+        "name": "Road incidents nearby"
+      },
+      "flooded_roads_nearby": {
+        "name": "Flooded roads nearby"
+      },
+      "power_outage_active": {
+        "name": "Power outage active"
+      },
+      "evacuation_centres_open": {
+        "name": "Evacuation centres open"
+      },
+      "school_closures_active": {
+        "name": "School closures active"
+      },
+      "weather_warning_active": {
+        "name": "Weather warning active"
+      },
+      "fire_ban_active": {
+        "name": "Total fire ban active"
+      },
+      "qld_public_holiday": {
+        "name": "QLD public holiday"
+      },
+      "qld_school_holidays": {
+        "name": "QLD school holidays"
+      },
+      "put_bins_out_tonight": {
+        "name": "Put bins out tonight"
+      },
+      "recycling_out_tonight": {
+        "name": "Recycling out tonight"
+      },
+      "organics_out_tonight": {
+        "name": "Organics out tonight"
+      }
+    },
+    "calendar": {
+      "holidays_calendar": {
+        "name": "QLD holidays"
+      },
+      "waste_calendar": {
+        "name": "Waste collection"
       }
     }
   }

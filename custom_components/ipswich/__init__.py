@@ -1,132 +1,64 @@
-"""The Ipswich integration."""
+"""The Ipswich City Council integration."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+import asyncio
 
-from aiohttp import ClientSession
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .client import IpswichClient, LayerDefinition
-from .const import (
-    CONF_ADDRESS,
-    CONF_MODE,
-    CONF_SCAN_INTERVAL,
-    DEFAULT_SCAN_INTERVAL,
-    DOMAIN,
-    MODE_WASTE,
+from .client import IpswichClient
+from .coordinator import (
+    CommunityCoordinator,
+    EmergencyCoordinator,
+    EnvironmentCoordinator,
 )
+from .models import IpswichRuntimeData
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR]
+type IpswichConfigEntry = ConfigEntry[IpswichRuntimeData]
 
-
-class IpswichCoordinator(DataUpdateCoordinator):
-    """Coordinate all Ipswich updates."""
-
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        entry: ConfigEntry,
-        session: ClientSession,
-        client: IpswichClient,
-    ) -> None:
-        """Initialise the coordinator."""
-        scan_hours = entry.options.get(
-            CONF_SCAN_INTERVAL,
-            int(DEFAULT_SCAN_INTERVAL.total_seconds() // 3600),
-        )
-        super().__init__(
-            hass,
-            logger=__import__("logging").getLogger(__name__),
-            name=DOMAIN,
-            update_interval=timedelta(hours=float(scan_hours)),
-        )
-        self.entry = entry
-        self.session = session
-        self.client = client
-        self.layers: list[LayerDefinition] = []
-        self.counts: dict[str, int] = {}
-        self.waste: dict | None = None
-
-    @property
-    def mode(self) -> str:
-        """Return the configured mode."""
-        return str(self.entry.options.get(CONF_MODE, ""))
-
-    @property
-    def address(self) -> str | None:
-        """Return the configured waste address, if any."""
-        value = self.entry.options.get(CONF_ADDRESS)
-        return str(value) if value else None
-
-    async def _async_update_data(self) -> dict:
-        """Fetch catalogue, layer counts, and waste for the address."""
-        self.layers = await self.client.fetch_catalogue()
-        self.counts = {}
-        for layer in self.layers:
-            try:
-                self.counts[layer.title] = (
-                    await self.client.query_layer_count(layer)
-                )
-            except Exception:  # noqa: BLE001 - best effort per layer
-                self.counts[layer.title] = 0
-        self.waste = None
-        if self.address and self.mode == MODE_WASTE:
-            fetch = getattr(self.client, "fetch_waste_property", None)
-            if fetch is not None:
-                self.waste = await fetch(self.address)
-        return {
-            "layers": self.layers,
-            "counts": self.counts,
-            "waste": self.waste,
-        }
+PLATFORMS: list[Platform] = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.CALENDAR,
+    Platform.GEO_LOCATION,
+]
 
 
-def _scan_interval(entry: ConfigEntry) -> timedelta:
-    """Return the configured scan interval."""
-    hours = entry.options.get(CONF_SCAN_INTERVAL)
-    if isinstance(hours, (int, float)) and hours > 0:
-        return timedelta(hours=float(hours))
-    return DEFAULT_SCAN_INTERVAL
-
-
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Ipswich from a config entry."""
+async def async_setup_entry(hass: HomeAssistant, entry: IpswichConfigEntry) -> bool:
+    """Set up Ipswich City Council from a config entry."""
     session = async_get_clientsession(hass)
     client = IpswichClient(session)
-    coordinator = IpswichCoordinator(hass, entry, session, client)
-    await coordinator.async_config_entry_first_refresh()
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    emergency = EmergencyCoordinator(hass, entry, client)
+    environment = EnvironmentCoordinator(hass, entry, client)
+    community = CommunityCoordinator(hass, entry, client)
+
+    await asyncio.gather(
+        emergency.async_config_entry_first_refresh(),
+        environment.async_config_entry_first_refresh(),
+        community.async_config_entry_first_refresh(),
+    )
+
+    entry.runtime_data = IpswichRuntimeData(
+        client=client,
+        emergency=emergency,
+        environment=environment,
+        community=community,
+    )
+
+    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(
-        entry, PLATFORMS
-    )
-    if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
-    return unload_ok
+async def async_unload_entry(hass: HomeAssistant, entry: IpswichConfigEntry) -> bool:
+    """Unload an Ipswich City Council config entry."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant, entry: ConfigEntry
-) -> dict:
-    """Return diagnostics for the config entry."""
-    coordinator = hass.data.get(DOMAIN, {}).get(entry.entry_id)
-    if coordinator is None:
-        return {"configured": False, "entry_id": entry.entry_id}
-    return {
-        "configured": True,
-        "entry_id": entry.entry_id,
-        "zone": getattr(coordinator, "zone_entity", None),
-        "radius_km": getattr(coordinator, "radius_km", None),
-        "layers": [layer.title for layer in coordinator.layers],
-    }
+async def _async_reload_entry(hass: HomeAssistant, entry: IpswichConfigEntry) -> None:
+    """Reload the config entry when options are updated."""
+    await hass.config_entries.async_reload(entry.entry_id)
